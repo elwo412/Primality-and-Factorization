@@ -45,7 +45,7 @@ Runtime depends strongly on the size and shape of the prime factors. A several-h
 
 ## Verification and benchmarks
 
-[Read the phone-friendly comparison of all three implementations (PDF)](report/benchmarks.pdf) · [Inspect the individual timings](report/measurements.json)
+[Read the phone-friendly comparison of all three implementations (PDF)](report/benchmarks.pdf) · [Compare prime-testing times (PDF)](report/primes/true-primes.pdf) · [Inspect the individual timings](report/measurements.json)
 
 ```sh
 make -C completed test

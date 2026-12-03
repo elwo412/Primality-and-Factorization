@@ -1,0 +1,509 @@
+{
+  "date": "2026-12-02",
+  "timezone": "America/New_York",
+  "cpu": "AMD Ryzen 7 5800X3D",
+  "os": "Ubuntu 24.04",
+  "toolchain": "GCC/G++ 13.3.0 -O2, PARI 2.15.4, NTL 11.5.1, GMP 6.3.0",
+  "revisions": {
+    "Original": "5ab7145f2e018ee2f8637cebee173aee8e837d14",
+    "First": "c7bd8ad4b2b06016286a0ee0f698c6ec3766e7b8",
+    "Upgrade": "4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171"
+  },
+  "method": {
+    "wall_limit_s": 5,
+    "resident_memory_scope_GiB": 2,
+    "repeats": 5,
+    "timer": "time.perf_counter_ns; starts immediately before process launch and stops after process exit; includes library initialization and output",
+    "ordering": "Sequential, rotating variant order within each input. No competing benchmark. Stop repeating a variant/input after timeout, failure, or wrong answer. Only five correct completions earn a median.",
+    "primary": "Original single-input menu (number fed on stdin, including its extra Z_factor reference). First and Upgrade: --number N in automatic mode, same user-facing task as earlier report.",
+    "controlled": "Same upgraded binary, --prime-only --number N, with and without --aks.",
+    "batch": "Upgraded binary, --prime-only -, one batch per fresh process; duration divided by number of distinct primes. --certify for ten 100-digit primes reported separately.",
+    "preflight": "Certified every distinct input, then validated all exported records with the standalone Python verifier. Certificate generation and verification were outside the timers unless expressly reported as --certify."
+  },
+  "single": [
+    {
+      "n": "97",
+      "digits": 2,
+      "bits": 7,
+      "results": {
+        "Original": {
+          "status": "ok",
+          "ms": [
+            356.368032,
+            352.541135,
+            353.511017,
+            349.090938,
+            347.528802
+          ],
+          "median_ms": 352.541135
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            4.808948,
+            5.050014,
+            4.377178,
+            4.479861,
+            4.568123
+          ],
+          "median_ms": 4.568123
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            4.695616,
+            4.627965,
+            4.753067,
+            4.90909,
+            5.063814
+          ],
+          "median_ms": 4.753067
+        }
+      }
+    },
+    {
+      "n": "15485863",
+      "digits": 8,
+      "bits": 24,
+      "results": {
+        "Original": {
+          "status": "ok",
+          "ms": [
+            421.254224,
+            424.270732,
+            422.606975,
+            430.014982,
+            431.73839
+          ],
+          "median_ms": 424.270732
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            81.983837,
+            80.610827,
+            80.706989,
+            83.254887,
+            78.851287
+          ],
+          "median_ms": 80.706989
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            4.42172,
+            4.280726,
+            4.650365,
+            4.87755,
+            4.069922
+          ],
+          "median_ms": 4.42172
+        }
+      }
+    },
+    {
+      "n": "32452843",
+      "digits": 8,
+      "bits": 25,
+      "results": {
+        "Original": {
+          "status": "ok",
+          "ms": [
+            454.710849,
+            447.558587,
+            438.717238,
+            440.356235,
+            442.387021
+          ],
+          "median_ms": 442.387021
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            5.487984,
+            4.814638,
+            4.88077,
+            4.859879,
+            4.753697
+          ],
+          "median_ms": 4.859879
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            4.831089,
+            3.951599,
+            5.346541,
+            4.284357,
+            4.220686
+          ],
+          "median_ms": 4.284357
+        }
+      }
+    },
+    {
+      "n": "4294967291",
+      "digits": 10,
+      "bits": 32,
+      "results": {
+        "Original": {
+          "status": "ok",
+          "ms": [
+            826.54646,
+            811.598624,
+            816.182508,
+            840.197199,
+            803.637695
+          ],
+          "median_ms": 816.182508
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            5.011063,
+            4.90758,
+            4.921541,
+            4.952242,
+            4.43502
+          ],
+          "median_ms": 4.921541
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            3.96655,
+            4.46035,
+            4.577503,
+            4.470791,
+            4.343758
+          ],
+          "median_ms": 4.46035
+        }
+      }
+    },
+    {
+      "n": "18446744073709551557",
+      "digits": 20,
+      "bits": 64,
+      "results": {
+        "Original": {
+          "status": "timeout",
+          "ms": []
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            5.77143,
+            4.940142,
+            4.689386,
+            4.860089,
+            4.082003
+          ],
+          "median_ms": 4.860089
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            4.929561,
+            4.570213,
+            5.252828,
+            5.047024,
+            4.976822
+          ],
+          "median_ms": 4.976822
+        }
+      }
+    },
+    {
+      "n": "2425967623052370772757633156976982469681",
+      "digits": 40,
+      "bits": 131,
+      "results": {
+        "Original": {
+          "status": "timeout",
+          "ms": []
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            8.918611,
+            8.997373,
+            8.481231,
+            8.256247,
+            8.370499
+          ],
+          "median_ms": 8.481231
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            8.475831,
+            8.816499,
+            8.125983,
+            8.382749,
+            8.576003
+          ],
+          "median_ms": 8.475831
+        }
+      }
+    },
+    {
+      "n": "2074722246773485207821695222107608587480996474721117292752992589912196684750549658310084416732550077",
+      "digits": 100,
+      "bits": 330,
+      "results": {
+        "Original": {
+          "status": "error",
+          "ms": [],
+          "returncode": -11,
+          "detail": "",
+          "signal": "SIGSEGV"
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            19.854567,
+            18.62843,
+            18.17791,
+            17.596707,
+            19.424088
+          ],
+          "median_ms": 18.62843
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            17.359612,
+            17.954985,
+            17.837992,
+            17.976975,
+            17.478734
+          ],
+          "median_ms": 17.837992
+        }
+      }
+    },
+    {
+      "n": "63922989159501284073245457862159673040599269099542638990690806508862884099344139790393488336869142913162801503143538234677364725914503021348746647666796097912086275039390456302362545559820878376119601",
+      "digits": 200,
+      "bits": 664,
+      "results": {
+        "Original": {
+          "status": "error",
+          "ms": [],
+          "returncode": -11,
+          "detail": "",
+          "signal": "SIGSEGV"
+        },
+        "First": {
+          "status": "ok",
+          "ms": [
+            92.788492,
+            99.494243,
+            95.824301,
+            94.190314,
+            96.343183
+          ],
+          "median_ms": 95.824301
+        },
+        "Upgrade": {
+          "status": "ok",
+          "ms": [
+            94.921071,
+            96.466595,
+            93.529589,
+            94.747456,
+            93.081889
+          ],
+          "median_ms": 94.747456
+        }
+      }
+    }
+  ],
+  "forced_aks": [
+    {
+      "n": "15485863",
+      "digits": 8,
+      "bits": 24,
+      "results": {
+        "Auto": {
+          "status": "ok",
+          "ms": [
+            4.831189,
+            4.192065,
+            4.153844,
+            5.139446,
+            5.047354
+          ],
+          "median_ms": 4.831189
+        },
+        "AKS": {
+          "status": "ok",
+          "ms": [
+            81.486868,
+            81.476657,
+            80.605797,
+            85.755484,
+            81.042788
+          ],
+          "median_ms": 81.476657
+        }
+      }
+    },
+    {
+      "n": "32452843",
+      "digits": 8,
+      "bits": 25,
+      "results": {
+        "Auto": {
+          "status": "ok",
+          "ms": [
+            4.117493,
+            5.020533,
+            4.724137,
+            4.200155,
+            4.539093
+          ],
+          "median_ms": 4.539093
+        },
+        "AKS": {
+          "status": "ok",
+          "ms": [
+            119.273469,
+            119.414502,
+            116.851535,
+            111.3417,
+            115.582416
+          ],
+          "median_ms": 116.851535
+        }
+      }
+    },
+    {
+      "n": "4294967291",
+      "digits": 10,
+      "bits": 32,
+      "results": {
+        "Auto": {
+          "status": "ok",
+          "ms": [
+            4.943452,
+            5.259959,
+            4.788118,
+            4.91843,
+            4.183524
+          ],
+          "median_ms": 4.91843
+        },
+        "AKS": {
+          "status": "ok",
+          "ms": [
+            748.781194,
+            734.709918,
+            737.49297,
+            714.701166,
+            719.365132
+          ],
+          "median_ms": 734.709918
+        }
+      }
+    },
+    {
+      "n": "18446744073709551557",
+      "digits": 20,
+      "bits": 64,
+      "results": {
+        "Auto": {
+          "status": "ok",
+          "ms": [
+            5.214028,
+            5.423203,
+            4.765907,
+            3.814746,
+            4.291897
+          ],
+          "median_ms": 4.765907
+        },
+        "AKS": {
+          "status": "timeout",
+          "ms": []
+        }
+      }
+    },
+    {
+      "n": "2074722246773485207821695222107608587480996474721117292752992589912196684750549658310084416732550077",
+      "digits": 100,
+      "bits": 330,
+      "results": {
+        "Auto": {
+          "status": "ok",
+          "ms": [
+            17.134647,
+            17.146287,
+            16.122874,
+            16.460782,
+            17.564786
+          ],
+          "median_ms": 17.134647
+        },
+        "AKS": {
+          "status": "error",
+          "ms": [],
+          "returncode": -11,
+          "detail": "easing stack size to 134217728.\n  ***   Warning: increasing stack size to 134217728.\n  ***   Warning: increasing stack size to 134217728.\n  ***   Warning: increasing stack size to 268435456.\n  ***   Warning: increasing stack size to 268435456.\n  ***   Warning: increasing stack size to 268435456.\n  ***   Warning: increasing stack size to 268435456.\n",
+          "signal": "SIGSEGV"
+        }
+      }
+    }
+  ],
+  "batch": [
+    {
+      "label": "First 1000 primes",
+      "input_count": 1000,
+      "inputs_source": "first1000.txt",
+      "results": {
+        "Prime only": {
+          "status": "ok",
+          "ms": [
+            5.441002,
+            5.563975,
+            5.182567,
+            6.014896,
+            6.239371
+          ],
+          "median_ms": 5.563975
+        }
+      }
+    },
+    {
+      "label": "All ten 100-digit primes from primetest.txt",
+      "input_count": 10,
+      "inputs_source": "primetest.txt entries with 100 decimal digits",
+      "results": {
+        "Prime only": {
+          "status": "ok",
+          "ms": [
+            110.302317,
+            113.873579,
+            113.357467,
+            112.563419,
+            114.867261
+          ],
+          "median_ms": 113.357467
+        },
+        "Export certificates": {
+          "status": "ok",
+          "ms": [
+            619.189835,
+            627.503714,
+            628.872754,
+            615.39316,
+            633.738345
+          ],
+          "median_ms": 627.503714
+        }
+      }
+    }
+  ],
+  "proof_file": "sample-proofs.jsonl"
+}

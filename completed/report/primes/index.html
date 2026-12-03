@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How long does a prime take? · Primality &amp; Factorization</title><meta name="description" content="Measured primality testing times across three versions, from 97 through a 200-digit prime."><style>
+:root{--ink:#19313a;--muted:#4d646c;--teal:#006c60;--dark:#103b45;--mint:#97ead0;--mist:#edf7f3;--line:#cfddda;--paper:#fff;--serif:"PT Serif",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#f1f6f4;font:1rem/1.54 var(--sans);text-rendering:optimizeLegibility}
+a{color:var(--teal);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #d57923;outline-offset:3px}
+.skip{position:absolute;top:-100px;left:10px;background:white;padding:8px}.skip:focus{top:8px;z-index:2}
+.topbar{background:white;border-bottom:1px solid var(--line);padding:13px max(22px,calc((100vw - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{color:var(--dark);font-weight:700;text-decoration:none;white-space:nowrap}.navlinks{display:flex;align-items:center;gap:22px}.navlinks a{font-size:.9rem}.pdfbutton{background:var(--dark);color:white;text-decoration:none;border-radius:6px;font-weight:650;padding:7px 14px}
+main{width:min(100%,1000px);margin:24px auto 40px;background:var(--paper);border:1px solid var(--line)}
+.chapter{padding:clamp(28px,5vw,65px);position:relative;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.chapter:last-child{border-bottom:none}
+h1,h2,h3,p,figure{margin:0}h1,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.045em;line-height:1.08}
+h1{font-size:clamp(2.7rem,6vw,4.7rem);max-width:11ch}
+h2{font-size:clamp(2rem,4vw,3.05rem);max-width:23ch;margin-bottom:14px}
+h3{font-size:1.07rem;line-height:1.25;letter-spacing:-.016em}
+p{max-width:70ch}.lead{color:var(--muted);margin-bottom:25px;max-width:62ch}
+.introgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(210px,1fr);gap:40px;align-items:stretch}
+.introgrid .intro p{margin-top:18px;max-width:40ch}
+.metric{background:var(--dark);color:#fff;border-radius:6px;padding:clamp(20px,3vw,34px);display:flex;flex-direction:column;justify-content:center}
+.metric strong{font:700 clamp(3.5rem,6.5vw,5.2rem)/1 var(--serif);color:var(--mint);letter-spacing:-.055em}
+.metric b{font-size:1.04rem;margin:9px 0 5px}.metric p{font-size:.95rem;color:#e0f5ef}
+.versions{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
+.version{border-top:2px solid var(--teal);padding-top:12px}.version p,.reason p,.method p{margin-top:5px}
+.vlink{font: .82rem/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.version h3{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.tablewrap{margin:22px 0 17px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:1.05rem;line-height:1.23}
+caption{text-align:left;color:var(--muted);font-size:.9rem;margin-bottom:11px}
+th,td{padding:13px 10px;text-align:right;border-bottom:1px solid var(--line)}
+thead th{color:var(--muted);font-size:.92rem;border-top:2px solid var(--dark);font-weight:650}
+th:first-child{text-align:left;padding-left:0}tbody th{font-weight:590}th small{display:inline;color:var(--muted);font-size:.83em;font-weight:400;margin-left:5px}
+td.latest,th.latest{background:var(--mist);color:#00574c;font-weight:700}
+td.limit{color:#64757a}.fine{color:var(--muted);font-size:.91rem;line-height:1.48}.fine + .fine{margin-top:10px}
+.steps{list-style:none;margin:23px 0 0;padding:0;display:grid;gap:19px;counter-reset:step}
+.steps li{position:relative;padding-left:40px;counter-increment:step}
+.steps li::before{content:counter(step);position:absolute;left:0;top:0;width:28px;line-height:28px;text-align:center;background:var(--mist);color:var(--teal);border-radius:50%;font-size:.95rem;font-weight:700}
+.steps p{margin-top:5px}.eq{font-family:var(--serif);font-weight:700;color:var(--teal);font-size:1.14rem;line-height:1.45}
+.answer,.note{background:var(--mist);border-left:4px solid var(--teal);border-radius:2px;padding:15px 19px;margin-top:24px}
+.answer strong{font:700 1.85rem/1.1 var(--serif);color:var(--teal);display:block}.answer p{margin-top:6px}
+.chart{margin:20px 0}.chartgroup{border-block-start:1px solid var(--line);padding:13px 0 6px}
+.charttitle{font-weight:700;margin-bottom:7px}.barrow{display:grid;grid-template-columns:65px 1fr 73px;align-items:center;gap:12px;margin:5px 0;font-size:.92rem;font-variant-numeric:tabular-nums}.barrow b{text-align:right;white-space:nowrap}.track{height:12px;background:#edf1f1;border-radius:2px;overflow:hidden}.track i{display:block;height:100%}.v1{background:#698593}.v2{background:var(--teal)}
+.reasonlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+.reason{border-top:1px solid var(--line);padding-top:13px}.reason h3{color:var(--teal)}
+.method{margin:17px 0}.sourcebar{display:flex;flex-wrap:wrap;gap:9px 20px;margin-top:22px;padding-top:13px;border-top:1px solid var(--line)}
+.folio{display:none}.nowrap{white-space:nowrap}code{font: .9em ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:670px){.topbar{padding:10px 16px}.navlinks{gap:12px}.navlinks a:not(.pdfbutton){display:none}.brand{font-size:.91rem}main{margin:0 auto;border:0}.chapter{padding:30px 20px}.introgrid{grid-template-columns:1fr;gap:17px}h1{max-width:13ch}.introgrid .intro p{margin-top:10px}.metric{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:17px;align-items:center;padding:18px}.metric strong{grid-row:span 2;font-size:3.35rem}.metric b{font-size:1rem;margin:0 0 3px}.metric p{font-size:.9rem}.versions,.reasonlist{grid-template-columns:1fr;gap:12px}.version{border-top:1px solid var(--line);padding-top:10px}.version p,.reason p,.method p{margin-top:3px}.vlink{font-size:.81rem}th,td{padding:10px 5px}table{font-size:.92rem}thead th{font-size:.82rem}th small{display:block;margin:3px 0 0}.barrow{grid-template-columns:58px 1fr 65px;gap:8px}.lead{margin-bottom:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@page{size:104mm 202mm;margin:0}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;background:white;font-size:15px;line-height:1.37}
+  .topbar,.skip{display:none}
+  main{width:104mm;border:0;margin:0}
+  .chapter{padding:7.0mm 6.2mm 12mm;border:0;height:202mm;break-after:page}
+  .chapter:last-child{break-after:auto}
+  h1{font-size:39px;max-width:none;line-height:1.02}
+  h2{font-size:31px;line-height:1.07;margin:0 0 11px;max-width:none}
+  h3{font-size:16px;line-height:1.2}
+  .introgrid{display:block}.introgrid .intro p{margin-top:10px;max-width:none}
+  .metric{display:grid;grid-template-columns:max-content 1fr;gap:0 15px;padding:13px 15px;margin-top:16px;align-items:center}
+  .metric strong{grid-row:span 2;font-size:50px}.metric b{font-size:14px;margin:0 0 3px}.metric p{font-size:13px;line-height:1.35}
+  .versions,.reasonlist{grid-template-columns:1fr;gap:11px;margin-top:17px}
+  .version,.reason{padding-top:9px;border-top:1px solid var(--line)}
+  .version p,.reason p,.method p{margin-top:4px}
+  .vlink{font-size:12px}.lead{margin-bottom:15px}
+  .tablewrap{margin:18px 0 14px}
+  table{font-size:14.5px}caption{font-size:13px;margin-bottom:8px}
+  thead th{font-size:12.8px}th,td{padding:9px 5px}th small{display:block;margin:2px 0 0;font-size:12px}
+  .fine{font-size:13.5px;line-height:1.4}
+  .steps{gap:15px;margin-top:16px}.steps li{padding-left:32px}.steps li::before{width:23px;line-height:23px}.eq{font-size:17px}
+  .answer,.note{padding:12px 14px;margin-top:16px}.answer strong{font-size:26px}
+  .chart{margin:16px 0 12px}.chartgroup{padding:9px 0 7px}.barrow{font-size:13.5px;grid-template-columns:50px 1fr 75px;gap:8px}.track{height:10px}
+  .method{margin:14px 0}.sourcebar{font-size:13px;line-height:1.5;margin-top:15px;padding-top:9px;gap:5px 14px}
+  .folio{display:flex;position:absolute;bottom:5mm;left:6.2mm;right:6.2mm;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;color:var(--muted);font-size:11px;letter-spacing:.012em}
+}
+.related-primes{margin-top:16px}@media print{.related-primes{display:none}}
+.prime-note{margin:14px 0 0;color:var(--muted)}
+.primewhy{margin:18px 0}.primewhy p{margin-top:6px}
+.kpi{display:flex;align-items:center;gap:18px;background:var(--dark);border-radius:6px;color:white;padding:16px 20px;margin:18px 0}
+.kpi strong{font:700 2.4rem/1.05 var(--serif);letter-spacing:-.045em;color:var(--mint);white-space:nowrap}
+.kpi span{max-width:33ch}.prime-table small{display:inline;margin-left:4px}
+.batch-list{display:grid;gap:12px;margin:18px 0}
+.batch-row{border-top:1px solid var(--line);padding-top:10px}.batch-row h3{color:var(--teal)}.batch-row p{margin-top:4px}
+@media(max-width:670px){.prime-table small{display:block;margin:2px 0 0}.kpi{gap:12px;padding:14px}}
+@media print{.prime-table small{font-size:11.5px}.prime-table th,.prime-table td{padding:8px 4px}.prime-table small{display:inline;margin-left:3px}.primewhy{margin:12px 0}.primewhy p{margin-top:3px}.kpi{gap:12px;padding:12px 14px;margin:13px 0}.kpi strong{font-size:31px}.batch-list{gap:9px;margin:12px 0}.batch-row{padding-top:7px}.prime-note{margin-top:9px}.p1 .lead{margin-bottom:10px}.p1 .tablewrap{margin:12px 0}.sourcebar a{white-space:nowrap}}
+</style></head><body>
+<a class="skip" href="#report">Skip to report</a>
+<header class="topbar"><a class="brand" href="../">Primality &amp; Factorization</a><nav class="navlinks" aria-label="Report navigation"><a href="#aks">AKS comparison</a><a href="#batch">Batch results</a><a class="pdfbutton" href="true-primes.pdf">Open PDF</a></nav></header>
+<main id="report">
+<section class="chapter p1"><h1 style="max-width:18ch">How long does a prime take?</h1>
+<p class="prime-note">The upgraded program proved the sampled <b>100-digit prime in 17.8 ms</b> and the <b>200-digit prime in 94.7 ms</b>. These times include launching the program.</p>
+<div class="tablewrap"><table class="prime-table"><caption>Single prime, fresh process. Median milliseconds.</caption>
+<thead><tr><th scope="col">Prime input</th><th scope="col">Original</th><th scope="col">First</th><th scope="col" class="latest">Upgrade</th></tr></thead>
+<tbody><tr><th scope="row">97 <small>7-bit</small></th><td class="">353</td><td class="">4.6</td><td class="latest">4.8</td></tr><tr><th scope="row">15,485,863 <small>24-bit</small></th><td class="">424</td><td class="">80.7</td><td class="latest">4.4</td></tr><tr><th scope="row">32,452,843 <small>25-bit</small></th><td class="">442</td><td class="">4.9</td><td class="latest">4.3</td></tr><tr><th scope="row">10 digits <small>32-bit</small></th><td class="">816</td><td class="">4.9</td><td class="latest">4.5</td></tr><tr><th scope="row">20 digits <small>64-bit</small></th><td class="">&gt;5,000</td><td class="">4.9</td><td class="latest">5.0</td></tr><tr><th scope="row">40 digits <small>131-bit</small></th><td class="">&gt;5,000</td><td class="">8.5</td><td class="latest">8.5</td></tr><tr><th scope="row">100 digits <small>330-bit</small></th><td class="">Crash</td><td class="">18.6</td><td class="latest">17.8</td></tr><tr><th scope="row">200 digits <small>664-bit</small></th><td class="">Crash</td><td class="">95.8</td><td class="latest">94.7</td></tr></tbody></table></div>
+<p class="fine">Each time is the median of five correct answers. <b>&gt;5,000</b> means the five-second cutoff expired. <b>Crash</b> means the process exited with SIGSEGV before returning a result.</p>
+<p class="fine">“First” is the first completed version. Bits measure length in binary. Each row represents one verified prime.</p><footer class="folio"><span>Primality &amp; Factorization · Prime inputs</span><span>1 / 3</span></footer></section>
+
+<section class="chapter" id="aks"><h2>What changes when you insist on AKS?</h2>
+<p class="lead">On a true prime, both approaches prove the number is prime and skip factor search. Here, only the choice of primality test changes.</p>
+<div class="tablewrap"><table class="prime-table"><caption>Same upgraded build and prime-only command. Median milliseconds.</caption><thead><tr><th scope="col">Same input</th><th scope="col">Forced AKS</th><th scope="col" class="latest">Default</th></tr></thead><tbody><tr><th scope="row">8 digits <small>24-bit</small></th><td class="">81.5</td><td class="latest">4.8</td></tr><tr><th scope="row">8 digits <small>25-bit</small></th><td class="">117</td><td class="latest">4.5</td></tr><tr><th scope="row">10 digits <small>32-bit</small></th><td class="">735</td><td class="latest">4.9</td></tr><tr><th scope="row">20 digits <small>64-bit</small></th><td class="">&gt;5,000</td><td class="latest">4.8</td></tr><tr><th scope="row">100 digits <small>330-bit</small></th><td class="">Crash</td><td class="latest">17.1</td></tr></tbody></table></div>
+<div class="primewhy"><h3>The change at 24 bits</h3><p>The first completion uses the project’s AKS test through 24 bits, then switches to the PARI math library. That explains the faster 25-bit result. The upgrade uses PARI at both sizes.</p></div>
+<div class="primewhy"><h3>The original project</h3><p>Its menu sets up a large workspace, runs the hand-written AKS test, and also calls PARI to factor the input. The first table includes all three steps.</p></div>
+<footer class="folio"><span>Primality &amp; Factorization · Prime inputs</span><span>2 / 3</span></footer></section>
+
+<section class="chapter" id="batch"><h2>What if the program is already running?</h2>
+<div class="batch-list"><div class="batch-row"><h3>1,000 small primes in 5.56 ms</h3><p>One upgraded process read the first 1,000 primes in order. That averaged <b>5.56 microseconds per input</b>, including one shared startup and all 1,000 output lines.</p></div>
+<div class="batch-row"><h3>Ten 100-digit primes in 113 ms</h3><p>For the ten different 100-digit primes in the project’s test file, the upgraded program averaged <b>11.3 ms per prime</b> in one batch.</p></div>
+<div class="batch-row"><h3>Exporting proofs takes extra work</h3><p>Generating and exporting a portable certificate for each of those same ten inputs took 628 ms total, or <b>62.8 ms per prime</b>. Independent Python verification ran outside the timer.</p></div></div>
+<div class="method"><h3>How we measured</h3><p>Every input was independently verified before timing. We ran each version in turn on a Ryzen 7 5800X3D with Ubuntu 24.04, GCC 13.3 and PARI 2.15.4. Runs had a five-second limit and a 2 GiB memory budget. Times will vary across primes of the same size.</p></div>
+<div class="sourcebar"><a href="https://github.com/elwo412/Primality-and-Factorization/blob/complete-factorization/completed/report/primes/measurements.json">Inputs and raw times</a><a href="https://github.com/elwo412/Primality-and-Factorization/blob/complete-factorization/completed/report/primes/sample-proofs.jsonl">Eight prime proofs</a><a href="https://github.com/elwo412/Primality-and-Factorization/blob/4b314e1/completed/verify.py">Verifier</a><a href="https://github.com/elwo412/Primality-and-Factorization/blob/complete-factorization/completed/report/benchmarks.pdf">Factorization report</a></div><footer class="folio"><span>Primality &amp; Factorization · Prime inputs</span><span>3 / 3</span></footer></section>
+</main></body></html>

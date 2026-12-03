@@ -79,7 +79,7 @@ td.limit{color:#64757a}.fine{color:var(--muted);font-size:.91rem;line-height:1.4
   .method{margin:14px 0}.sourcebar{font-size:13px;line-height:1.5;margin-top:15px;padding-top:9px;gap:5px 14px}
   .folio{display:flex;position:absolute;bottom:5mm;left:6.2mm;right:6.2mm;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;color:var(--muted);font-size:11px;letter-spacing:.012em}
 }
-</style></head><body>
+.related-primes{margin-top:16px}@media print{.related-primes{display:none}}</style></head><body>
 <a class="skip" href="#report">Skip to report</a>
 <header class="topbar"><a class="brand" href="#report">Primality &amp; Factorization</a><nav class="navlinks" aria-label="Report navigation"><a href="#timings">Benchmarks</a><a href="#walkthrough">Walkthrough</a><a class="pdfbutton" href="benchmarks.pdf">Open PDF</a></nav></header>
 <main id="report">
@@ -90,7 +90,7 @@ td.limit{color:#64757a}.fine{color:var(--muted);font-size:.91rem;line-height:1.4
 <div class="versions">
 <div class="version"><h3>Original project <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/5ab7145f2e018ee2f8637cebee173aee8e837d14">5ab7145</a></span></h3><p>AKS tested primality. Trial division found factors. Fermat’s method was written, and the sieve reached the step of building a matrix.</p></div>
 <div class="version"><h3>First completion <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/c7bd8ad4b2b06016286a0ee0f698c6ec3766e7b8/completed">c7bd8ad</a></span></h3><p>Fermat’s method and the sieve could both return factors. The program kept splitting each result until only primes remained.</p></div>
-<div class="version"><h3>Upgraded edition <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed">4b314e1</a></span></h3><p>The sieve reuses more of its work. A fast search targets small factors, and PARI’s factoring library handles the harder cases.</p></div></div><footer class="folio"><span>Primality &amp; Factorization</span><span>1 / 6</span></footer></section>
+<div class="version"><h3>Upgraded edition <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed">4b314e1</a></span></h3><p>The sieve reuses more of its work. A fast search targets small factors, and PARI’s factoring library handles the harder cases.</p></div></div><p class="related-primes"><a href="primes/">Compare timings for true primes</a></p><footer class="folio"><span>Primality &amp; Factorization</span><span>1 / 6</span></footer></section>
 
 <section class="chapter" id="timings" aria-labelledby="timing-title"><h2 id="timing-title">Seven inputs, three versions</h2>
 <p class="lead">We timed each program from a fresh start until it returned its answer and exited.</p>
