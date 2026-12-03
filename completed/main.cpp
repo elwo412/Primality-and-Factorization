@@ -1,144 +1,137 @@
 #include "cppmain.h"
+#include <charconv>
 #include <chrono>
+#include <condition_variable>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <map>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
-#include <string>
+#include <thread>
+#include <unistd.h>
 #include "cmain.h"
 
 using namespace NTL;
 using namespace std;
 
 namespace {
-using Factors = map<ZZ, long>;
-
 struct Options {
-    bool force_aks = false;
-    bool trace = false;
+    FactorOptions math;
+    bool certify = false;
+    bool prime_only = false;
+    unsigned timeout_seconds = 0;
 };
 
-string decimal(const ZZ& n) {
+constexpr char usage[] =
+    "Usage: main [OPTIONS] [--number INTEGER | FILE | -]\n"
+    "  --prime-only        Classify each input without factoring composites\n"
+    "  --certify           Emit one JSON factorization with prime proofs per input\n"
+    "  --aks               Use the project's deterministic AKS primality test\n"
+    "  --sieve             Prefer the project's quadratic sieve when splitting\n"
+    "  --timeout SECONDS   Wall-clock limit per input (exit 124 on expiry)\n"
+    "  --trace             Show the algorithms and elapsed time on stderr\n"
+    "  --help              Show this help\n"
+    "Use - for whitespace-separated integers on stdin, or no input for the menu.\n";
+
+// The watchdog can interrupt time spent inside a library call. It never touches
+// PARI or stream locks, and complete records are flushed before the next input.
+class Deadline {
+    mutex lock_;
+    condition_variable changed_;
+    bool done_ = false;
+    thread worker_;
+public:
+    explicit Deadline(unsigned seconds) {
+        if (!seconds) return;
+        auto end = chrono::steady_clock::now() + chrono::seconds(seconds);
+        worker_ = thread([this, end] {
+            unique_lock<mutex> guard(lock_);
+            if (changed_.wait_until(guard, end, [this] { return done_; })) return;
+            constexpr char message[] = "Time limit exceeded for current input\n";
+            [[maybe_unused]] auto written = write(STDERR_FILENO, message, sizeof(message) - 1);
+            std::_Exit(124);
+        });
+    }
+    ~Deadline() {
+        if (!worker_.joinable()) return;
+        {
+            lock_guard<mutex> guard(lock_);
+            done_ = true;
+        }
+        changed_.notify_one();
+        worker_.join();
+    }
+};
+
+ZZ parse_integer(const string& token) {
+    size_t first = !token.empty() && (token[0] == '+' || token[0] == '-') ? 1 : 0;
+    if (first == token.size() || token.find_first_not_of("0123456789", first) != string::npos)
+        throw invalid_argument("expected a signed decimal integer, got '" + token + "'");
+    ZZ n = conv<ZZ>(token.c_str() + first);
+    return token[0] == '-' ? -n : n;
+}
+
+string classification(const ZZ& n, const Factors& factors) {
+    if (n == 0) return "zero";
+    if (abs(n) == 1) return "unit";
+    if (n < 0) return "negative";
+    return factors.count(n) ? "prime" : "composite";
+}
+
+string factor_record(const ZZ& n, const Factors& factors, bool certify) {
     ostringstream out;
-    out << n;
+    string kind = classification(n, factors);
+    if (certify) {
+        out << "{\"version\":1,\"n\":\"" << n << "\",\"kind\":\"" << kind << "\",\"factors\":[";
+        bool first = true;
+        for (const auto& [p, exponent] : factors) {
+            if (!first) out << ',';
+            out << "{\"p\":\"" << p << "\",\"e\":" << exponent
+                << ",\"proof\":" << prime_certificate_json(p) << '}';
+            first = false;
+        }
+        out << "]}";
+        return out.str();
+    }
+    out << n << ": ";
+    if (kind == "zero" || kind == "unit") out << "NEITHER PRIME NOR COMPOSITE";
+    else if (kind == "prime") out << "PRIME";
+    else {
+        out << (n < 0 ? "NEGATIVE = -1" : "COMPOSITE = ");
+        bool need_separator = n < 0;
+        for (const auto& [p, exponent] : factors) {
+            if (need_separator) out << " * ";
+            out << p;
+            if (exponent > 1) out << '^' << exponent;
+            need_separator = true;
+        }
+    }
     return out.str();
 }
 
-bool prime_test(const ZZ& n, const Options& options) {
-    pari_sp top = avma;
-    GEN value = strtoi(decimal(n).c_str());
-    bool use_aks = options.force_aks || NumBits(n) <= 24;
-    bool prime = use_aks ? aks(value) == PRIME : isprime(value);
-    set_avma(top);
-    if (options.trace) cerr << (use_aks ? "AKS" : "PARI isprime") << " tested " << n << '\n';
-    return prime;
-}
-
-long perfect_power(const ZZ& n, ZZ& root) {
-    pari_sp top = avma;
-    GEN base;
-    long exponent = Z_isanypower(strtoi(decimal(n).c_str()), &base);
-    if (exponent) {
-        char *digits = GENtostr(base);
-        root = conv<ZZ>(digits);
-        pari_free(digits);
+string result_for(const string& token, const Options& options) {
+    Deadline deadline(options.timeout_seconds);
+    ZZ n = parse_integer(token);
+    if (options.prime_only) {
+        ostringstream out;
+        out << n << ": ";
+        if (n < 2) out << "NEITHER PRIME NOR COMPOSITE";
+        else out << (is_prime(n, options.math) ? "PRIME" : "COMPOSITE");
+        return out.str();
     }
-    set_avma(top);
-    return exponent;
-}
-
-// Fermat's n = (a-b)(a+b) is quickest for nearby odd factors.
-ZZ fermat_factorization(const ZZ& n) {
-    ZZ a = SqrRoot(n);
-    if (sqr(a) < n) ++a;
-    ZZ difference = sqr(a) - n;
-    for (int step = 0; step < 256; ++step) {
-        ZZ b = SqrRoot(difference);
-        if (sqr(b) == difference && a - b > 1) return a - b;
-        difference += 2 * a + 1;
-        ++a;
-    }
-    return ZZ(0);
-}
-
-constexpr long trial_bound = 97;
-
-ZZ find_divisor(const ZZ& n, bool trace) {
-    ZZ divisor = fermat_factorization(n);
-    if (divisor != 0) {
-        if (trace) cerr << "Fermat split " << n << " by " << divisor << '\n';
-        return divisor;
-    }
-    divisor = quadratic_sieve(n, trace);
-    if (divisor != 0) {
-        if (trace) cerr << "Quadratic sieve split " << n << " by " << divisor << '\n';
-        return divisor;
-    }
-    // The sieve's work budget can run out. Exhaustive division remains exact.
-    if (trace) cerr << "Trial division fallback for " << n << '\n';
-    ZZ limit = SqrRoot(n);
-    for (ZZ d(trial_bound + 2); d <= limit; d += 2)
-        if (n % d == 0) return d;
-    throw logic_error("Could not split a proven composite");
-}
-
-void factor(ZZ n, long multiplicity, Factors& factors, const Options& options) {
-    if (prime_test(n, options)) {
-        factors[n] += multiplicity;
-        return;
-    }
-    ZZ remaining = n;
-    PrimeSeq primes;
-    for (long p = primes.next(); p <= trial_bound; p = primes.next()) {
-        while (remaining % p == 0) {
-            factors[ZZ(p)] += multiplicity;
-            remaining /= p;
-        }
-    }
-    if (remaining != n) {
-        if (remaining > 1) factor(remaining, multiplicity, factors, options);
-        return;
-    }
-    ZZ root;
-    long exponent = perfect_power(n, root);
-    if (exponent) {
-        factor(root, multiplicity * exponent, factors, options);
-        return;
-    }
-    ZZ divisor = find_divisor(n, options.trace);
-    factor(divisor, multiplicity, factors, options);
-    factor(n / divisor, multiplicity, factors, options);
+    ZZ magnitude = abs(n);
+    Factors factors;
+    if (magnitude >= 2) factors = factorize(magnitude, options.math);
+    return factor_record(n, factors, options.certify);
 }
 
 void report(const string& token, const Options& options) {
-    if (token.empty() || token.find_first_not_of("0123456789") != string::npos)
-        throw invalid_argument("expected a nonnegative decimal integer, got '" + token + "'");
-    ZZ n = conv<ZZ>(token.c_str());
-    if (n < 2) {
-        cout << n << ": NEITHER PRIME NOR COMPOSITE\n";
-        return;
-    }
-    Factors factors;
-    factor(n, 1, factors, options);
-    if (factors.count(n)) {
-        cout << n << ": PRIME\n";
-        return;
-    }
-    cout << n << ": COMPOSITE = ";
-    bool first = true;
-    for (const auto& [prime, exponent] : factors) {
-        if (!first) cout << " * ";
-        cout << prime;
-        if (exponent > 1) cout << '^' << exponent;
-        first = false;
-    }
-    cout << '\n';
+    cout << result_for(token, options) << '\n' << flush;
+    if (!cout) throw runtime_error("error writing result");
 }
 
-void process_file(const string& path, const Options& options) {
-    ifstream input(path);
-    if (!input) throw runtime_error("cannot open '" + path + "'");
+void read_stream(istream& input, const string& name, const Options& options) {
     string token;
     size_t position = 0;
     while (input >> token) {
@@ -146,40 +139,60 @@ void process_file(const string& path, const Options& options) {
         try {
             report(token, options);
         } catch (const invalid_argument& error) {
-            throw invalid_argument(path + ", token " + to_string(position) + ": " + error.what());
+            throw invalid_argument(name + ", token " + to_string(position) + ": " + error.what());
         }
     }
-    if (input.bad()) throw runtime_error("error reading '" + path + "'");
+    if (input.bad()) throw runtime_error("error reading '" + name + "'");
+}
+
+void process_file(const string& path, const Options& options) {
+    ifstream input(path);
+    if (!input) throw runtime_error("cannot open '" + path + "'");
+    read_stream(input, path, options);
+}
+
+void menu(const Options& options) {
+    cerr << "1. Single number\n2. File input\nOption (1|2): ";
+    string mode, input;
+    if (!getline(cin, mode) || (mode != "1" && mode != "2"))
+        throw invalid_argument("expected menu option 1 or 2");
+    cerr << (mode == "1" ? "Input N: " : "File name: ");
+    if (!getline(cin, input)) throw invalid_argument("missing input");
+    if (mode == "1") report(input, options);
+    else process_file(input, options);
 }
 
 void run(int argc, char* argv[]) {
     Options options;
     int i = 1;
-    while (i < argc) {
+    for (; i < argc; ++i) {
         string flag = argv[i];
-        if (flag == "--aks") options.force_aks = true;
-        else if (flag == "--trace") options.trace = true;
-        else break;
-        ++i;
+        if (flag == "--aks") options.math.force_aks = true;
+        else if (flag == "--sieve") options.math.prefer_sieve = true;
+        else if (flag == "--trace") options.math.trace = true;
+        else if (flag == "--certify") options.certify = true;
+        else if (flag == "--prime-only") options.prime_only = true;
+        else if (flag == "--help") { cout << usage; return; }
+        else if (flag == "--timeout") {
+            if (++i == argc) throw invalid_argument("missing --timeout value");
+            string seconds = argv[i];
+            auto end = seconds.data() + seconds.size();
+            auto parsed = from_chars(seconds.data(), end, options.timeout_seconds);
+            if (parsed.ec != errc() || parsed.ptr != end || !options.timeout_seconds)
+                throw invalid_argument("--timeout requires a positive whole number of seconds");
+        } else break;
     }
+    if (options.prime_only && (options.certify || options.math.prefer_sieve))
+        throw invalid_argument("--prime-only cannot be combined with --certify or --sieve");
+
     auto start = chrono::steady_clock::now();
-    if (i == argc) {
-        cout << "1. Single number\n2. File input\nOption (1|2): ";
-        string mode, input;
-        if (!getline(cin, mode) || (mode != "1" && mode != "2"))
-            throw invalid_argument("expected menu option 1 or 2");
-        cout << (mode == "1" ? "Input N: " : "File name: ");
-        if (!getline(cin, input)) throw invalid_argument("missing input");
-        if (mode == "1") report(input, options);
-        else process_file(input, options);
-    } else if (argc - i == 2 && string(argv[i]) == "--number") {
-        report(argv[i + 1], options);
-    } else if (argc - i == 1 && argv[i][0] != '-') {
-        process_file(argv[i], options);
-    } else {
-        throw invalid_argument("usage: main [--aks] [--trace] [--number N | FILE]");
-    }
-    if (options.trace) {
+    if (i == argc) menu(options);
+    else if (argc - i == 2 && string(argv[i]) == "--number") report(argv[i + 1], options);
+    else if (argc - i == 2 && string(argv[i]) == "--") process_file(argv[i + 1], options);
+    else if (argc - i == 1 && string(argv[i]) == "-") read_stream(cin, "stdin", options);
+    else if (argc - i == 1 && argv[i][0] != '-') process_file(argv[i], options);
+    else throw invalid_argument(usage);
+    if (options.math.trace) {
         chrono::duration<double> elapsed = chrono::steady_clock::now() - start;
         cerr << "Elapsed seconds: " << elapsed.count() << '\n';
     }
@@ -189,6 +202,7 @@ void run(int argc, char* argv[]) {
 int main(int argc, char* argv[]) {
     pari_init(32UL << 20, 500000);
     paristack_setsize(32UL << 20, 512UL << 20);
+    sd_factor_proven("1", d_SILENT);
     int status = 0;
     try {
         run(argc, argv);

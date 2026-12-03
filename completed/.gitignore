@@ -2,3 +2,5 @@
 /*.o
 /.deps/
 /local.mk
+/.sanitize/
+/__pycache__/
