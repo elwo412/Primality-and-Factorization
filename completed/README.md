@@ -1,69 +1,38 @@
-![Platform] [![pariv]][pari-url] [![NTL]][ntl-url] [![GMP]][gmp-url] 
+# Primality and factorization, completed edition
 
-<!-- PROJECT LOGO -->
-<br />
-<div align="center">
+This directory continues Elliott Worrall’s original C/PARI and C++/NTL final project. It completes the quadratic sieve at the binary matrix, connects all three factorization methods, and reports the prime factors with their multiplicities.
 
-  <h3 align="center">Primality testing and Factorization Final Project</h3>
+## Build and run
 
-  <p align="center">
-    <a href="https://drive.google.com/file/d/16_xObW7kn6OI4o_ZNZQqleFgk97sVQ6r/view?usp=share_link">Full Demo</a>
-    <a href="https://drive.google.com/file/d/1HiVDiCXncjqIyc-thjU8CRO-01mWbdE3/view?usp=share_link">Quick Demo</a>
-  </p>
-</div>
+Use a C compiler, a C++17 compiler, Make, and the development libraries for thread-enabled PARI, NTL, and GMP. On Debian or Ubuntu the packages are `build-essential libpari-dev libntl-dev libgmp-dev`. Python 3 runs the regression tests. Run these commands from the repository root.
 
-<!-- ABOUT THE PROJECT -->
-## About The Project
+```sh
+make -C completed
+./completed/main --number 1009033297
+# 1009033297: COMPOSITE = 1009 * 1000033
 
-The AKS primality test is a reliable method for determining whether a given number N is prime or composite. It is a polynomial time algorithm with a predictable and efficient runtime, and has been rigorously proven to be accurate in all cases. If N is found to be composite using the AKS primality test, the number is then factored into its prime factorization using a combination of trial division, fermat's method, and the quadratic sieve. Trial division is used for small prime factors, the quadratic sieve is used for larger prime factors, and fermat's method is used for extreme cases.
+./completed/main first1000.txt
+./completed/main                    # original single-number/file menu
+make -C completed test
+```
 
-Trial division is used for finding small prime factors, where N is divided by all possible prime factors up to its square root. For larger prime factors, the quadratic sieve works by sieving for integers that can be factored using a predetermined factor base. It then sets up a matrix using these integers and their corresponding congruences, and solves the matrix using linear algebra techniques to find a congruence of squares modulo N. This congruence can then be used to obtain a factorization of N. Finally, for extreme cases where the other methods are not efficient, fermat's method is used. This involves using the fermat's little theorem to quickly check for potential prime factors that would otherwise be challenging to find by the previous methods. By using these methods in combination, the prime factorization of N can be accurately and efficiently determined.
+Single-number and file modes both accept nonnegative decimal integers. A file can contain any number of whitespace-separated inputs. The program prints a result per input, groups repeated factors as powers, and identifies 0 and 1 as neither prime nor composite. A malformed token produces an error with its position and a nonzero exit status.
 
-**Features:**
-* Partially Parrellized Primality Test
-* Factorization of Composites using Trial Division and Fermat's Method
+## How it works
 
-**To do:**
-* Fully implement QS and verify its correctness
+1. **Primality.** Inputs through 24 bits use the original AKS approach. It checks perfect powers, selects a modulus by multiplicative order, tests divisibility, and checks the polynomial congruences as needed. Independent polynomial checks run in parallel above one million. Larger inputs use PARI’s proving primality test by default, which makes the repository’s hundred-digit prime fixtures practical. Pass `--aks` to use AKS at every size, including on cofactors.
+2. **Small and repeated factors.** Trial division removes primes through 97 and counts their multiplicities. A perfect power is reduced to its base, and its exponent is carried through the remaining splits.
+3. **Fermat.** For an odd nonsquare composite, the search tries 256 consecutive values of `a` starting at the ceiling of the square root. A square difference gives the factors `a-b` and `a+b`.
+4. **Quadratic sieve.** The factor base and Tonelli–Shanks roots come from the original design. An interval sieve removes exact prime powers at those roots. Each smooth value contributes a row containing the parity of its exponents. A left-kernel vector over GF(2) selects rows whose product is square. The program reconstructs both sides of the square congruence and takes their GCD with the input after subtraction or addition. If a dependency gives a trivial divisor, it tries others and collects more relations.
+5. **Completion.** Both sides of a split go back through the same routine. If the bounded sieve exhausts its intervals or relation budget, exhaustive odd trial division supplies a correct fallback. This can take substantial time on large semiprimes. All factor extraction uses the routines in this directory.
 
-### Built With
+Use `--trace` to see which methods ran. For a successful sieve dependency it prints both square roots, the modulus, and the recovered divisor to standard error.
 
-C/C++, Pari GP, NTL, GMP, Gfx2 (not necessary)
+```sh
+./completed/main --trace --number 32416190297913330497
+./completed/main --aks --number 32452843
+```
 
+## Verification
 
-
-
-<!-- GETTING STARTED -->
-## Getting Started
-
-<b>Prerequisite:</b> Build all dependencies from source from the links above
-
-### Basic Usage
-
-_Below are some examples on how to interface with the program._
-<br />
-<br />
-1.0. Compile the program
-   ```sh
-   make clean; make cppversion
-   ```
-2.1. Run main routine
-   ```sh
-   ./main
-   ```
-2.2. Run against test file
-   ```js
-   ./main first1000.txt
-   ```
-
-
-
-
-<!-- MARKDOWN LINKS & IMAGES -->
-[Platform]: https://img.shields.io/badge/Platform-linux--64-blue
-[pariv]: https://img.shields.io/badge/PARIGP-v2.15.1-brightgreen
-[pari-url]: https://pari.math.u-bordeaux.fr/download.html
-[GMP]: https://img.shields.io/badge/GMP-v6.2.0-brightgreen
-[gmp-url]: https://gmplib.org/#DOWNLOAD
-[NTL]: https://img.shields.io/badge/NTL-v11.5.1-brightgreen
-[ntl-url]: https://libntl.org/doc/tour-gmp.html
+`make -C completed test` exercises the original input files and compares every integer from 0 through 2000 with independent trial division. It also checks the actual congruence and GCD from a sieve split above 64 bits, threaded AKS, Fermat splits, repeated factors, sieve exhaustion, both menu paths, and input errors.

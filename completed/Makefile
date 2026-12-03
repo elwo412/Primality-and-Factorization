@@ -1,20 +1,22 @@
-CC = gcc
-CFLAGS = -g -Wall
-TARGET = main
-HEADERS = defs.h
-LIB = -lpari -lpthread -lm
-BENCH = benchmark
+CFLAGS ?= -O2 -g
+CXXFLAGS ?= -O2 -g
+LDLIBS = -lntl -lpari -lgmp
+-include local.mk
 
-all: $(TARGET)
-$(TARGET): $(TARGET).c
-	$(CC) $(CFLAGS) -o $(TARGET) $(TARGET).c $(LIB) -fopenmp
+.PHONY: all cppversion test clean
+all cppversion: main
 
-cppversion:
-	$(CC) -c -o capis.o capis.c $(LIB)
-	g++ -g -O2 -pthread -std=c++11 $(TARGET).cpp -o $(TARGET) capis.o -lpari -I$(HOME)/sw/include -L$(HOME)/sw/lib -lntl -lgf2x -lgmp
+main: main.o qs.o capis.o
+	$(CXX) $(LDFLAGS) -pthread -o $@ $^ $(LDLIBS)
+
+%.o: %.cpp cppmain.h cmain.h
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -Wall -Wextra -pthread -c -o $@ $<
+
+capis.o: capis.c cmain.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=gnu11 -Wall -Wextra -pthread -c -o $@ $<
+
+test: main
+	python3 test.py
 
 clean:
-	rm $(TARGET) $(BENCH)
-
-benchmark:
-	g++ $(CFLAGS) -o $(BENCH) $(BENCH).c -lgmp
+	$(RM) main main.o qs.o capis.o

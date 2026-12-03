@@ -1,178 +1,201 @@
 #include "cppmain.h"
-extern "C" {
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include "cmain.h"
-}
 
-using namespace std;
 using namespace NTL;
+using namespace std;
 
-int current_mode;
-Mat<ZZ> p_factors;
-int x_dim;
-const int y_dim = 2;
+namespace {
+using Factors = map<ZZ, long>;
 
-NTL_CLIENT
+struct Options {
+    bool force_aks = false;
+    bool trace = false;
+};
 
-void update(ZZ factor){
-   for (int i=0; i < x_dim; i++){
-      if (p_factors[i][0] == factor){
-         p_factors[i][1] += 1;
-         return; 
-      }
-   }
-   x_dim++; 
-   p_factors.SetDims(x_dim, y_dim);
-   ZZ _i;
-   _i = ZZ(1);
-   p_factors[x_dim-1].put(0,factor);
-   p_factors[x_dim-1].put(1,_i);
-
+string decimal(const ZZ& n) {
+    ostringstream out;
+    out << n;
+    return out.str();
 }
 
-int td(ZZ n, ZZ bound){
-   //trial division
-   PrimeSeq s;  // generates primes in sequence quickly
-   long p;
-   p = s.next();  // first prime is always 2
-   while (p && p <= bound) {
-      if ((n % p) == 0) return COMPOSITE;
-      p = s.next();  
-   }
-   return PRIME;
+bool prime_test(const ZZ& n, const Options& options) {
+    pari_sp top = avma;
+    GEN value = strtoi(decimal(n).c_str());
+    bool use_aks = options.force_aks || NumBits(n) <= 24;
+    bool prime = use_aks ? aks(value) == PRIME : isprime(value);
+    set_avma(top);
+    if (options.trace) cerr << (use_aks ? "AKS" : "PARI isprime") << " tested " << n << '\n';
+    return prime;
 }
 
-long td_factorization(ZZ n, ZZ bound){
-   //trial division
-   PrimeSeq s;  // generates primes in sequence quickly
-   long p;
-   x_dim = 0;
-   p_factors = Mat<ZZ>();
-
-   ZZ f_buf;
-
-   p = s.next();  // first prime is always 2
-   while (p && p <= bound) {
-      int c = 1;
-      while ((n % p) == 0){
-         f_buf = ZZ(p);
-         update(f_buf);
-         c++; //ha!
-         n = n / p;
-      }
-      p = s.next();  
-   }
-
-   if (n != 1){
-      bound = SqrRoot(n+1);
-      if (!td(n, bound)){ //!aks(n_str)
-         update(n);
-      }
-      else {
-         td_factorization(n, bound);
-      }
-   }
-   return p;
+long perfect_power(const ZZ& n, ZZ& root) {
+    pari_sp top = avma;
+    GEN base;
+    long exponent = Z_isanypower(strtoi(decimal(n).c_str()), &base);
+    if (exponent) {
+        char *digits = GENtostr(base);
+        root = conv<ZZ>(digits);
+        pari_free(digits);
+    }
+    set_avma(top);
+    return exponent;
 }
 
-
-void fermat_factorization(ZZ n, ZZ bound){
-   ZZ a;
-   a = SqrRoot(n + 1); //SqrRoot = floor(a^{1/2})
-   bound = n/2; //what is optimal bound??
-
-   if (sqr(a) == n){
-      update(a);
-      update(a);
-      return;
-   }
-   ZZ b;
-   while(1){
-      ZZ b1 = (a * a) - n;
-      b = SqrRoot(abs(b1));
-      if((b * b) == b1)
-         break;
-      else
-         a += 1;
-         if (a > bound) return;
-   }
-   update(a-b);
-   update(a+b);
-   return;
+// Fermat's n = (a-b)(a+b) is quickest for nearby odd factors.
+ZZ fermat_factorization(const ZZ& n) {
+    ZZ a = SqrRoot(n);
+    if (sqr(a) < n) ++a;
+    ZZ difference = sqr(a) - n;
+    for (int step = 0; step < 256; ++step) {
+        ZZ b = SqrRoot(difference);
+        if (sqr(b) == difference && a - b > 1) return a - b;
+        difference += 2 * a + 1;
+        ++a;
+    }
+    return ZZ(0);
 }
 
-void ask_for_mode(string *buffer){
-   int option;
-   string n;
-   cout << "FINAL PROJECT\n-----------\nOptions: 1. Run routine on single number N\n2. Run routine on file input\n\n" << endl << "Option (1|2): ";
-   cin >> option;
-   if (option == 2){
-      current_mode = FILE_INPUT;
-      cout << "\x1B[2J\x1B[H";
-      cout << "File Name: ";
-      cin >> n;
-      cout << "\x1B[2J\x1B[H";
-   } else {
-      current_mode = FULL_FACTOR_N;
-      cout << "\x1B[2J\x1B[H";
-      cout << "Input N: ";
-      cin >> n;
-   }
+constexpr long trial_bound = 97;
 
-   *buffer = n;
+ZZ find_divisor(const ZZ& n, bool trace) {
+    ZZ divisor = fermat_factorization(n);
+    if (divisor != 0) {
+        if (trace) cerr << "Fermat split " << n << " by " << divisor << '\n';
+        return divisor;
+    }
+    divisor = quadratic_sieve(n, trace);
+    if (divisor != 0) {
+        if (trace) cerr << "Quadratic sieve split " << n << " by " << divisor << '\n';
+        return divisor;
+    }
+    // The sieve's work budget can run out. Exhaustive division remains exact.
+    if (trace) cerr << "Trial division fallback for " << n << '\n';
+    ZZ limit = SqrRoot(n);
+    for (ZZ d(trial_bound + 2); d <= limit; d += 2)
+        if (n % d == 0) return d;
+    throw logic_error("Could not split a proven composite");
 }
 
-int main(int argc, char* argv[])
-{
-   string *inputstring = (string *)malloc(sizeof(string));
-   if (!argv[1]) ask_for_mode(inputstring);
-   else current_mode = FILE_INPUT;
-   if (current_mode == FILE_INPUT){
-      pari_init(7000000000, 10000000000);
-      char n_str[10000];
-      FILE *fp;
-      if (!argv[1]) FILE* fp = fopen(inputstring->c_str(), "r");
-      else fp = fopen(argv[1], "r");
-      print_test();
-      clock_t t_start = clock();
-      long ln;
-      while (fscanf(fp, "%s", n_str) != EOF) {
-         ZZ n = conv<ZZ>(n_str);
-         ZZ bound = SqrRoot(n+1);
-         if (NumBits(n) < 30) cout << "TD| " << n << ": " << ( td(n, bound)  ? "COMPOSITE" : "PRIME" ) << endl;
-         else
-            cout << "AKS| " << n << ": " << (aks(n_str) ? "COMPOSITE" : "PRIME" ) << endl;
-      }
-      printf("Total Elapsed Time: %f\n", (double)(clock() - t_start) / (double)CLOCKS_PER_SEC);
-      pari_close();
-   } else {
-      pari_init(7000000000, 10000000000);
-      char n_str[10000];
-      strcpy(n_str, inputstring->c_str());
-      auto start = chrono::high_resolution_clock::now();
-      int aks_result = aks(n_str);
-      cout << "AKS| " << *inputstring << ": " << (aks_result ? "COMPOSITE" : "PRIME" ) << endl;
-      if (aks_result == COMPOSITE){
-         ZZ n = conv<ZZ>(n_str);
-         ZZ bound = SqrRoot(n+1);
-         //fermat_factorization(n, bound);
-         //QS();
-         td_factorization(n, bound);
-         cout << "Factorization| " << *inputstring << ": " << endl;
-         cout << p_factors;
-      }
-      auto stop = chrono::high_resolution_clock::now();
-      auto duration_s = chrono::duration_cast<chrono::seconds>(stop - start);
-      auto duration_ms = chrono::duration_cast<chrono::milliseconds>(stop - start);
-      auto duration_us = chrono::duration_cast<chrono::microseconds>(stop - start);
-      cout << "\n\nTotal Elapsed Time: " << duration_s.count() << "." << duration_ms.count()-duration_s.count()*1000 << "." << duration_us.count()-duration_ms.count()*1000 << " (seconds.ms.us)\n";
+void factor(ZZ n, long multiplicity, Factors& factors, const Options& options) {
+    if (prime_test(n, options)) {
+        factors[n] += multiplicity;
+        return;
+    }
+    ZZ remaining = n;
+    PrimeSeq primes;
+    for (long p = primes.next(); p <= trial_bound; p = primes.next()) {
+        while (remaining % p == 0) {
+            factors[ZZ(p)] += multiplicity;
+            remaining /= p;
+        }
+    }
+    if (remaining != n) {
+        if (remaining > 1) factor(remaining, multiplicity, factors, options);
+        return;
+    }
+    ZZ root;
+    long exponent = perfect_power(n, root);
+    if (exponent) {
+        factor(root, multiplicity * exponent, factors, options);
+        return;
+    }
+    ZZ divisor = find_divisor(n, options.trace);
+    factor(divisor, multiplicity, factors, options);
+    factor(n / divisor, multiplicity, factors, options);
+}
 
-      GEN check = strtoi(n_str);
-      pari_printf("%Ps\n", Z_factor(check));
-      
-      pari_close();
-   }
+void report(const string& token, const Options& options) {
+    if (token.empty() || token.find_first_not_of("0123456789") != string::npos)
+        throw invalid_argument("expected a nonnegative decimal integer, got '" + token + "'");
+    ZZ n = conv<ZZ>(token.c_str());
+    if (n < 2) {
+        cout << n << ": NEITHER PRIME NOR COMPOSITE\n";
+        return;
+    }
+    Factors factors;
+    factor(n, 1, factors, options);
+    if (factors.count(n)) {
+        cout << n << ": PRIME\n";
+        return;
+    }
+    cout << n << ": COMPOSITE = ";
+    bool first = true;
+    for (const auto& [prime, exponent] : factors) {
+        if (!first) cout << " * ";
+        cout << prime;
+        if (exponent > 1) cout << '^' << exponent;
+        first = false;
+    }
+    cout << '\n';
+}
 
-   free(inputstring);
-   
-   return 0;
+void process_file(const string& path, const Options& options) {
+    ifstream input(path);
+    if (!input) throw runtime_error("cannot open '" + path + "'");
+    string token;
+    size_t position = 0;
+    while (input >> token) {
+        ++position;
+        try {
+            report(token, options);
+        } catch (const invalid_argument& error) {
+            throw invalid_argument(path + ", token " + to_string(position) + ": " + error.what());
+        }
+    }
+    if (input.bad()) throw runtime_error("error reading '" + path + "'");
+}
+
+void run(int argc, char* argv[]) {
+    Options options;
+    int i = 1;
+    while (i < argc) {
+        string flag = argv[i];
+        if (flag == "--aks") options.force_aks = true;
+        else if (flag == "--trace") options.trace = true;
+        else break;
+        ++i;
+    }
+    auto start = chrono::steady_clock::now();
+    if (i == argc) {
+        cout << "1. Single number\n2. File input\nOption (1|2): ";
+        string mode, input;
+        if (!getline(cin, mode) || (mode != "1" && mode != "2"))
+            throw invalid_argument("expected menu option 1 or 2");
+        cout << (mode == "1" ? "Input N: " : "File name: ");
+        if (!getline(cin, input)) throw invalid_argument("missing input");
+        if (mode == "1") report(input, options);
+        else process_file(input, options);
+    } else if (argc - i == 2 && string(argv[i]) == "--number") {
+        report(argv[i + 1], options);
+    } else if (argc - i == 1 && argv[i][0] != '-') {
+        process_file(argv[i], options);
+    } else {
+        throw invalid_argument("usage: main [--aks] [--trace] [--number N | FILE]");
+    }
+    if (options.trace) {
+        chrono::duration<double> elapsed = chrono::steady_clock::now() - start;
+        cerr << "Elapsed seconds: " << elapsed.count() << '\n';
+    }
+}
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    pari_init(32UL << 20, 500000);
+    paristack_setsize(32UL << 20, 512UL << 20);
+    int status = 0;
+    try {
+        run(argc, argv);
+    } catch (const exception& error) {
+        cerr << error.what() << '\n';
+        status = 1;
+    }
+    pari_close();
+    return status;
 }
