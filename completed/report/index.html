@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Seven benchmarks, three versions, and a plain-language walkthrough of Elliott Worrall’s primality and factorization project."><title>Finishing the factorizer · Primality &amp; Factorization</title>
+<style>
+:root{--ink:#19313a;--muted:#4d646c;--teal:#006c60;--dark:#103b45;--mint:#97ead0;--mist:#edf7f3;--line:#cfddda;--paper:#fff;--serif:"PT Serif",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#f1f6f4;font:1rem/1.54 var(--sans);text-rendering:optimizeLegibility}
+a{color:var(--teal);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #d57923;outline-offset:3px}
+.skip{position:absolute;top:-100px;left:10px;background:white;padding:8px}.skip:focus{top:8px;z-index:2}
+.topbar{background:white;border-bottom:1px solid var(--line);padding:13px max(22px,calc((100vw - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{color:var(--dark);font-weight:700;text-decoration:none;white-space:nowrap}.navlinks{display:flex;align-items:center;gap:22px}.navlinks a{font-size:.9rem}.pdfbutton{background:var(--dark);color:white;text-decoration:none;border-radius:6px;font-weight:650;padding:7px 14px}
+main{width:min(100%,1000px);margin:24px auto 40px;background:var(--paper);border:1px solid var(--line)}
+.chapter{padding:clamp(28px,5vw,65px);position:relative;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.chapter:last-child{border-bottom:none}
+h1,h2,h3,p,figure{margin:0}h1,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.045em;line-height:1.08}
+h1{font-size:clamp(2.7rem,6vw,4.7rem);max-width:11ch}
+h2{font-size:clamp(2rem,4vw,3.05rem);max-width:23ch;margin-bottom:14px}
+h3{font-size:1.07rem;line-height:1.25;letter-spacing:-.016em}
+p{max-width:70ch}.lead{color:var(--muted);margin-bottom:25px;max-width:62ch}
+.introgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(210px,1fr);gap:40px;align-items:stretch}
+.introgrid .intro p{margin-top:18px;max-width:40ch}
+.metric{background:var(--dark);color:#fff;border-radius:6px;padding:clamp(20px,3vw,34px);display:flex;flex-direction:column;justify-content:center}
+.metric strong{font:700 clamp(3.5rem,6.5vw,5.2rem)/1 var(--serif);color:var(--mint);letter-spacing:-.055em}
+.metric b{font-size:1.04rem;margin:9px 0 5px}.metric p{font-size:.95rem;color:#e0f5ef}
+.versions{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
+.version{border-top:2px solid var(--teal);padding-top:12px}.version p,.reason p,.method p{margin-top:5px}
+.vlink{font: .82rem/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.version h3{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.tablewrap{margin:22px 0 17px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:1.05rem;line-height:1.23}
+caption{text-align:left;color:var(--muted);font-size:.9rem;margin-bottom:11px}
+th,td{padding:13px 10px;text-align:right;border-bottom:1px solid var(--line)}
+thead th{color:var(--muted);font-size:.92rem;border-top:2px solid var(--dark);font-weight:650}
+th:first-child{text-align:left;padding-left:0}tbody th{font-weight:590}th small{display:inline;color:var(--muted);font-size:.83em;font-weight:400;margin-left:5px}
+td.latest,th.latest{background:var(--mist);color:#00574c;font-weight:700}
+td.limit{color:#64757a}.fine{color:var(--muted);font-size:.91rem;line-height:1.48}.fine + .fine{margin-top:10px}
+.steps{list-style:none;margin:23px 0 0;padding:0;display:grid;gap:19px;counter-reset:step}
+.steps li{position:relative;padding-left:40px;counter-increment:step}
+.steps li::before{content:counter(step);position:absolute;left:0;top:0;width:28px;line-height:28px;text-align:center;background:var(--mist);color:var(--teal);border-radius:50%;font-size:.95rem;font-weight:700}
+.steps p{margin-top:5px}.eq{font-family:var(--serif);font-weight:700;color:var(--teal);font-size:1.14rem;line-height:1.45}
+.answer,.note{background:var(--mist);border-left:4px solid var(--teal);border-radius:2px;padding:15px 19px;margin-top:24px}
+.answer strong{font:700 1.85rem/1.1 var(--serif);color:var(--teal);display:block}.answer p{margin-top:6px}
+.chart{margin:20px 0}.chartgroup{border-block-start:1px solid var(--line);padding:13px 0 6px}
+.charttitle{font-weight:700;margin-bottom:7px}.barrow{display:grid;grid-template-columns:65px 1fr 73px;align-items:center;gap:12px;margin:5px 0;font-size:.92rem;font-variant-numeric:tabular-nums}.barrow b{text-align:right;white-space:nowrap}.track{height:12px;background:#edf1f1;border-radius:2px;overflow:hidden}.track i{display:block;height:100%}.v1{background:#698593}.v2{background:var(--teal)}
+.reasonlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+.reason{border-top:1px solid var(--line);padding-top:13px}.reason h3{color:var(--teal)}
+.method{margin:17px 0}.sourcebar{display:flex;flex-wrap:wrap;gap:9px 20px;margin-top:22px;padding-top:13px;border-top:1px solid var(--line)}
+.folio{display:none}.nowrap{white-space:nowrap}code{font: .9em ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:670px){.topbar{padding:10px 16px}.navlinks{gap:12px}.navlinks a:not(.pdfbutton){display:none}.brand{font-size:.91rem}main{margin:0 auto;border:0}.chapter{padding:30px 20px}.introgrid{grid-template-columns:1fr;gap:17px}h1{max-width:13ch}.introgrid .intro p{margin-top:10px}.metric{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:17px;align-items:center;padding:18px}.metric strong{grid-row:span 2;font-size:3.35rem}.metric b{font-size:1rem;margin:0 0 3px}.metric p{font-size:.9rem}.versions,.reasonlist{grid-template-columns:1fr;gap:12px}.version{border-top:1px solid var(--line);padding-top:10px}.version p,.reason p,.method p{margin-top:3px}.vlink{font-size:.81rem}th,td{padding:10px 5px}table{font-size:.92rem}thead th{font-size:.82rem}th small{display:block;margin:3px 0 0}.barrow{grid-template-columns:58px 1fr 65px;gap:8px}.lead{margin-bottom:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@page{size:104mm 196mm;margin:0}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;background:white;font-size:15px;line-height:1.37}
+  .topbar,.skip{display:none}
+  main{width:104mm;border:0;margin:0}
+  .chapter{padding:7.0mm 6.2mm 12mm;border:0;height:196mm;break-after:page}
+  .chapter:last-child{break-after:auto}
+  h1{font-size:39px;max-width:none;line-height:1.02}
+  h2{font-size:31px;line-height:1.07;margin:0 0 11px;max-width:none}
+  h3{font-size:16px;line-height:1.2}
+  .introgrid{display:block}.introgrid .intro p{margin-top:10px;max-width:none}
+  .metric{display:grid;grid-template-columns:max-content 1fr;gap:0 15px;padding:13px 15px;margin-top:16px;align-items:center}
+  .metric strong{grid-row:span 2;font-size:50px}.metric b{font-size:14px;margin:0 0 3px}.metric p{font-size:13px;line-height:1.35}
+  .versions,.reasonlist{grid-template-columns:1fr;gap:11px;margin-top:17px}
+  .version,.reason{padding-top:9px;border-top:1px solid var(--line)}
+  .version p,.reason p,.method p{margin-top:4px}
+  .vlink{font-size:12px}.lead{margin-bottom:15px}
+  .tablewrap{margin:18px 0 14px}
+  table{font-size:14.5px}caption{font-size:13px;margin-bottom:8px}
+  thead th{font-size:12.8px}th,td{padding:9px 5px}th small{display:block;margin:2px 0 0;font-size:12px}
+  .fine{font-size:13.5px;line-height:1.4}
+  .steps{gap:15px;margin-top:16px}.steps li{padding-left:32px}.steps li::before{width:23px;line-height:23px}.eq{font-size:17px}
+  .answer,.note{padding:12px 14px;margin-top:16px}.answer strong{font-size:26px}
+  .chart{margin:16px 0 12px}.chartgroup{padding:9px 0 7px}.barrow{font-size:13.5px;grid-template-columns:50px 1fr 75px;gap:8px}.track{height:10px}
+  .method{margin:14px 0}.sourcebar{font-size:13px;line-height:1.5;margin-top:15px;padding-top:9px;gap:5px 14px}
+  .folio{display:flex;position:absolute;bottom:5mm;left:6.2mm;right:6.2mm;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;color:var(--muted);font-size:11px;letter-spacing:.012em}
+}
+</style></head><body>
+<a class="skip" href="#report">Skip to report</a>
+<header class="topbar"><a class="brand" href="#report">Primality &amp; Factorization</a><nav class="navlinks" aria-label="Report navigation"><a href="#timings">Benchmarks</a><a href="#walkthrough">Walkthrough</a><a class="pdfbutton" href="benchmarks.pdf">Open PDF</a></nav></header>
+<main id="report">
+<section class="chapter" aria-labelledby="title">
+<div class="introgrid"><div class="intro"><h1 id="title">Finishing the factorizer</h1>
+<p>Elliott Worrall’s project could tell primes from composites and find factors by trial division. Finishing the quadratic sieve gave it a second way to uncover the primes inside a number.</p></div>
+<div class="metric"><strong>36×</strong><b>faster on the 85-bit input</b><p>From 228 ms in the first completion to 6.3 ms in the upgrade.</p></div></div>
+<div class="versions">
+<div class="version"><h3>Original project <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/5ab7145f2e018ee2f8637cebee173aee8e837d14">5ab7145</a></span></h3><p>AKS tested primality. Trial division found factors. Fermat’s method was written, and the sieve reached the step of building a matrix.</p></div>
+<div class="version"><h3>First completion <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/c7bd8ad4b2b06016286a0ee0f698c6ec3766e7b8/completed">c7bd8ad</a></span></h3><p>Fermat’s method and the sieve could both return factors. The program kept splitting each result until only primes remained.</p></div>
+<div class="version"><h3>Upgraded edition <span class="vlink"><a href="https://github.com/elwo412/Primality-and-Factorization/tree/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed">4b314e1</a></span></h3><p>The sieve reuses more of its work. A fast search targets small factors, and PARI’s factoring library handles the harder cases.</p></div></div><footer class="folio"><span>Primality &amp; Factorization</span><span>1 / 6</span></footer></section>
+
+<section class="chapter" id="timings" aria-labelledby="timing-title"><h2 id="timing-title">Seven inputs, three versions</h2>
+<p class="lead">We timed each program from a fresh start until it returned its answer and exited.</p>
+<div class="tablewrap"><table><caption>Median elapsed time in milliseconds. Lower is faster.</caption>
+<thead><tr><th scope="col">Input</th><th scope="col">Original</th><th scope="col">First</th><th scope="col" class="latest">Upgrade</th></tr></thead><tbody><tr><th scope="row">Small composite <small>45 = 3² × 5</small></th><td class="">353</td><td class="">4.7</td><td class="latest">4.8</td></tr><tr><th scope="row">24-bit prime</th><td class="">426</td><td class="">81.1</td><td class="latest">4.3</td></tr><tr><th scope="row">60-bit pair <small>close factors</small></th><td class="">3,001</td><td class="">5.0</td><td class="latest">4.7</td></tr><tr><th scope="row">65-bit pair</th><td class="">3,623</td><td class="">31.2</td><td class="latest">13.5</td></tr><tr><th scope="row">85-bit pair</th><td class="limit">&gt;5,000</td><td class="">228</td><td class="latest">6.3</td></tr><tr><th scope="row">150-bit pair <small>balanced factors</small></th><td class="limit">&gt;5,000</td><td class="limit">&gt;5,000</td><td class="latest">93.7</td></tr><tr><th scope="row">538-bit pair <small>one small factor</small></th><td class="limit">&gt;5,000</td><td class="">119</td><td class="latest">62.2</td></tr></tbody></table></div>
+<p class="fine"><b>&gt;5,000</b> means the program reached the five-second cutoff. Every reported time is the middle of five successful runs.</p>
+<p class="fine">A “pair” is two primes multiplied together. Bits measure the length of that product in binary. The two factors of the 150-bit input are each 75 bits long.</p><footer class="folio"><span>Primality &amp; Factorization</span><span>2 / 6</span></footer></section>
+
+<section class="chapter" id="walkthrough" aria-labelledby="walk-title"><h2 id="walk-title">How two squares reveal a factor</h2>
+<p class="lead">Here is the sieve’s missing step, worked by hand for 91. In a normal run, trial division handles this small example.</p>
+<ol class="steps"><li><h3>Collect useful differences</h3><p>Start with squares a little larger than 91 and subtract 91 from each.</p><p class="eq">11² − 91 = 30<br>19² − 91 = 270</p></li>
+<li><h3>Pick a pair that makes a square</h3><p>The sieve’s matrix finds groups where every prime occurs an even number of times. Here, 30 × 270 = 8,100 = 90².</p></li>
+<li><h3>Find a shared divisor</h3><p>Multiplying the starting numbers gives 11 × 19 = 209. Both 209² and 90² leave remainder 1 when divided by 91. Subtract the roots to get 209 − 90 = 119. The greatest common divisor of 119 and 91 is 7.</p></li></ol>
+<div class="answer"><strong>91 = 7 × 13</strong><p>The shared divisor supplies one factor. Dividing 91 by 7 supplies the other.</p></div><footer class="folio"><span>Primality &amp; Factorization</span><span>3 / 6</span></footer></section>
+
+<section class="chapter" id="sieve" aria-labelledby="sieve-title"><h2 id="sieve-title">A faster sieve in its own right</h2>
+<p class="lead">The first completion kept a result only when small primes divided it completely. The upgrade also keeps two results with the same leftover prime. Multiply them and that leftover appears twice, forming a square.</p>
+<figure class="chart"><figcaption><b>Time inside the sieve alone</b></figcaption><div class="chartgroup"><div class="charttitle">65-bit pair</div><div class="barrow"><span>First</span><span class="track"><i class="v1" style="width:16.738%"></i></span><b>25.1 ms</b></div><div class="barrow"><span>Upgrade</span><span class="track"><i class="v2" style="width:3.954%"></i></span><b>5.9 ms</b></div></div><div class="chartgroup"><div class="charttitle">85-bit pair</div><div class="barrow"><span>First</span><span class="track"><i class="v1" style="width:95.938%"></i></span><b>143.9 ms</b></div><div class="barrow"><span>Upgrade</span><span class="track"><i class="v2" style="width:28.560%"></i></span><b>42.8 ms</b></div></div></figure>
+<p class="fine">Bars share a linear scale from 0 to 150 ms. Five runs per case, with startup, primality testing and algorithm selection excluded.</p>
+<div class="note"><p>On the 65-bit input, the upgrade’s successful calculation used <b>19 pairs</b> with shared leftovers. The sieve itself ran <b>4.2× faster</b> on that input and <b>3.4× faster</b> on the 85-bit input.</p></div><footer class="folio"><span>Primality &amp; Factorization</span><span>4 / 6</span></footer></section>
+
+<section class="chapter" id="findings" aria-labelledby="findings-title"><h2 id="findings-title">Which changes paid off?</h2>
+<div class="reasonlist"><div class="reason"><h3>Switching the default prime test</h3><p>The 24-bit prime took 81.1 ms in the first completion using AKS and 4.3 ms in the upgrade using PARI’s prime test. The original AKS approach is available with <code>--aks</code>.</p></div>
+<div class="reason"><h3>Connecting the existing Fermat routine</h3><p>The close factors differ by just two. The original took 3.0 seconds using trial division. Both later versions used Fermat and finished in about 5 ms.</p></div>
+<div class="reason"><h3>Looking for a small factor early</h3><p>Pollard–Brent found 15,485,863 in the 85-bit input and 65,537 in the 538-bit input. Those full runs took 6.3 ms and 62.2 ms. Finding the small factor early accounts for the 36× gain on the 85-bit case.</p></div>
+<div class="reason"><h3>Handing hard cases to PARI</h3><p>The upgraded program used PARI’s advanced factorizer on the balanced 150-bit pair and finished in 93.7 ms. Both earlier versions exceeded five seconds.</p></div></div><footer class="folio"><span>Primality &amp; Factorization</span><span>5 / 6</span></footer></section>
+
+<section class="chapter" id="method" aria-labelledby="method-title"><h2 id="method-title">How to read the evidence</h2>
+<div class="method"><h3>One machine, the same inputs</h3><p>All three source revisions were rebuilt with optimization on an AMD Ryzen 7 5800X3D running Ubuntu 24.04, GCC 13.3, PARI 2.15.4 and NTL 11.5.1. Runs took turns in rotating order on December 2, 2026.</p></div>
+<div class="method"><h3>What the main timer includes</h3><p>Timing began before launch and ended at exit. The original used its single-number menu, initialized a large math workspace and printed a second factorization for comparison. The two newer versions accepted a number directly.</p></div>
+<div class="method"><h3>How answers were checked</h3><p>Every successful run had to return the known prime or the full list of prime factors and their counts. For the original, we checked its own list. The upgrade can also export a proof that a separate Python program verifies.</p></div>
+<div class="note"><p><b>Size alone is a poor predictor.</b> The 538-bit input had a small factor. It finished in 62.2 ms. The shorter, balanced pair needed 93.7 ms. These timings describe the inputs tested.</p></div>
+<div class="sourcebar"><a href="https://github.com/elwo412/Primality-and-Factorization/blob/complete-factorization/completed/report/measurements.json">Raw measurements</a><a href="https://github.com/elwo412/Primality-and-Factorization/tree/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed">Source and tests</a><a href="https://github.com/elwo412/Primality-and-Factorization/blob/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed/qs.cpp">Sieve implementation</a><a href="https://github.com/elwo412/Primality-and-Factorization/blob/4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171/completed/verify.py">Proof checker</a></div><footer class="folio"><span>Primality &amp; Factorization</span><span>6 / 6</span></footer></section>
+</main></body></html>

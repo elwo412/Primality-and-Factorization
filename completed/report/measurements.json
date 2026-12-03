@@ -1,0 +1,384 @@
+{
+  "measured_on": "2026-12-02",
+  "time_zone": "America/New_York",
+  "host": {
+    "processor": "AMD Ryzen 7 5800X3D",
+    "os": "Ubuntu 24.04",
+    "compiler": "GCC/G++ 13.3.0",
+    "libraries": {
+      "PARI": "2.15.4",
+      "NTL": "11.5.1",
+      "GMP": "6.3.0"
+    }
+  },
+  "revisions": {
+    "Original": "5ab7145f2e018ee2f8637cebee173aee8e837d14",
+    "First": "c7bd8ad4b2b06016286a0ee0f698c6ec3766e7b8",
+    "Upgraded": "4b314e18b27672b7cbbbe7a6d7d0e6a43b0b0171"
+  },
+  "method": {
+    "repetitions": 5,
+    "time_limit_seconds": 5,
+    "memory_limit_GiB": 2,
+    "units": "milliseconds",
+    "build": "Unmodified sources, compiled with -O2, linked against the same library builds. The original used its C++ entry point.",
+    "whole_program": "A fresh process for each input/run. Time includes launch, library initialization and exit. Runs executed sequentially in rotating version order. Original received menu option 1 and the integer on stdin. Later versions received --number N. Original also prints a separate PARI factorization. Its own result was checked independently of that extra output. Each successful answer matched the expected prime or complete list of prime powers. Stop repeating a version/input after a timeout.",
+    "direct_sieve": "A separate driver linked each revision’s unmodified qs.o and capis.o, initialized PARI, parsed N and timed only quadratic_sieve(n, false) with std::chrono::steady_clock. Both returned divisors were checked against the known prime pair. Five separate processes per revision/input, alternating version order. Traces were captured in separate, untimed runs."
+  },
+  "whole_program": {
+    "Small composite": {
+      "input": "45",
+      "bits": 6,
+      "factors": [
+        "3",
+        "3",
+        "5"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [
+            354.1371,
+            348.2625,
+            352.8224,
+            348.1453,
+            353.582
+          ],
+          "status": "ok",
+          "median_ms": 352.8224
+        },
+        "First": {
+          "ms": [
+            5.1438,
+            4.7145,
+            4.1397,
+            4.6981,
+            4.3202
+          ],
+          "status": "ok",
+          "median_ms": 4.6981
+        },
+        "Upgraded": {
+          "ms": [
+            4.6813,
+            5.3116,
+            4.8308,
+            4.4527,
+            4.7867
+          ],
+          "status": "ok",
+          "median_ms": 4.7867
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 45"
+      ]
+    },
+    "24-bit prime": {
+      "input": "15485863",
+      "bits": 24,
+      "factors": [
+        "15485863"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [
+            425.8891,
+            424.8817,
+            426.3665,
+            421.1173,
+            426.6787
+          ],
+          "status": "ok",
+          "median_ms": 425.8891
+        },
+        "First": {
+          "ms": [
+            82.9497,
+            79.7649,
+            82.0782,
+            81.0965,
+            79.7406
+          ],
+          "status": "ok",
+          "median_ms": 81.0965
+        },
+        "Upgraded": {
+          "ms": [
+            4.4028,
+            4.179,
+            5.0872,
+            4.3113,
+            4.2061
+          ],
+          "status": "ok",
+          "median_ms": 4.3113
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 15485863"
+      ]
+    },
+    "Close factors": {
+      "input": "1000000016000000063",
+      "bits": 60,
+      "factors": [
+        "1000000007",
+        "1000000009"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [
+            2982.8731,
+            3004.3097,
+            2923.6244,
+            3020.573,
+            3001.3205
+          ],
+          "status": "ok",
+          "median_ms": 3001.3205
+        },
+        "First": {
+          "ms": [
+            4.9678,
+            4.3825,
+            5.3629,
+            5.4841,
+            4.0627
+          ],
+          "status": "ok",
+          "median_ms": 4.9678
+        },
+        "Upgraded": {
+          "ms": [
+            4.6007,
+            4.734,
+            4.9908,
+            4.2662,
+            4.9053
+          ],
+          "status": "ok",
+          "median_ms": 4.734
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 1000000016000000063",
+        "Fermat split 1000000016000000063 by 1000000007",
+        "PARI isprime tested 1000000007",
+        "PARI isprime tested 1000000009"
+      ]
+    },
+    "65-bit pair": {
+      "input": "32416190297913330497",
+      "bits": 65,
+      "factors": [
+        "1000000007",
+        "32416190071"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [
+            3622.9067,
+            3734.1902,
+            3583.8729,
+            3592.6988,
+            3750.3056
+          ],
+          "status": "ok",
+          "median_ms": 3622.9067
+        },
+        "First": {
+          "ms": [
+            33.2161,
+            29.0618,
+            31.5093,
+            31.1984,
+            30.4457
+          ],
+          "status": "ok",
+          "median_ms": 31.1984
+        },
+        "Upgraded": {
+          "ms": [
+            13.8567,
+            13.4791,
+            15.592,
+            13.3822,
+            12.5567
+          ],
+          "status": "ok",
+          "median_ms": 13.4791
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 32416190297913330497",
+        "QS dependency: x=31877147476570729668 y=20910712318944286314 n=32416190297913330497 divisor=32416190071 paired=19",
+        "Quadratic sieve split 32416190297913330497 by 32416190071",
+        "PARI isprime tested 32416190071",
+        "PARI isprime tested 1000000007"
+      ]
+    },
+    "85-bit pair": {
+      "input": "35707968940191002249114713",
+      "bits": 85,
+      "factors": [
+        "15485863",
+        "2305843009213693951"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [],
+          "status": "timeout"
+        },
+        "First": {
+          "ms": [
+            221.1009,
+            225.6315,
+            227.6333,
+            227.5744,
+            234.8072
+          ],
+          "status": "ok",
+          "median_ms": 227.5744
+        },
+        "Upgraded": {
+          "ms": [
+            6.2186,
+            6.0661,
+            6.3315,
+            6.7738,
+            6.5622
+          ],
+          "status": "ok",
+          "median_ms": 6.3315
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 35707968940191002249114713",
+        "Pollard-Brent split 35707968940191002249114713 by 15485863",
+        "PARI isprime tested 15485863",
+        "PARI isprime tested 2305843009213693951"
+      ]
+    },
+    "150-bit balanced pair": {
+      "input": "780526081948571810653765412764391641468948691",
+      "bits": 150,
+      "factors": [
+        "23611832414348226080827",
+        "33056565380087516508233"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [],
+          "status": "timeout"
+        },
+        "First": {
+          "ms": [],
+          "status": "timeout"
+        },
+        "Upgraded": {
+          "ms": [
+            98.3199,
+            97.9951,
+            93.5151,
+            91.2878,
+            93.6518
+          ],
+          "status": "ok",
+          "median_ms": 93.6518
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 780526081948571810653765412764391641468948691",
+        "PARI factorint for 780526081948571810653765412764391641468948691",
+        "PARI isprime tested 23611832414348226080827",
+        "PARI isprime tested 33056565380087516508233"
+      ]
+    },
+    "538-bit small factor": {
+      "input": "449898244251979768890768832669397267280186981265491806615484951724642943610332184687956191170029747169547068359663480993178863727537429685544664092114807500505087",
+      "bits": 538,
+      "factors": [
+        "65537",
+        "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151"
+      ],
+      "runs": {
+        "Original": {
+          "ms": [],
+          "status": "timeout"
+        },
+        "First": {
+          "ms": [
+            119.8039,
+            126.2117,
+            116.9884,
+            119.3472,
+            118.3217
+          ],
+          "status": "ok",
+          "median_ms": 119.3472
+        },
+        "Upgraded": {
+          "ms": [
+            67.8224,
+            62.2478,
+            61.1823,
+            64.3106,
+            55.7441
+          ],
+          "status": "ok",
+          "median_ms": 62.2478
+        }
+      },
+      "upgraded_trace": [
+        "PARI isprime tested 449898244251979768890768832669397267280186981265491806615484951724642943610332184687956191170029747169547068359663480993178863727537429685544664092114807500505087",
+        "Pollard-Brent split 449898244251979768890768832669397267280186981265491806615484951724642943610332184687956191170029747169547068359663480993178863727537429685544664092114807500505087 by 65537",
+        "PARI isprime tested 65537",
+        "PARI isprime tested 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151"
+      ]
+    }
+  },
+  "direct_sieve": {
+    "32416190297913330497": {
+      "c7bd8ad": [
+        23.961242,
+        25.087517,
+        25.23813,
+        25.107077,
+        25.298151
+      ],
+      "4b314e1": [
+        5.86357,
+        6.864962,
+        5.931692,
+        6.665368,
+        5.911501
+      ],
+      "median_ms": {
+        "c7bd8ad": 25.107077,
+        "4b314e1": 5.931692
+      },
+      "upgraded_dependency": "QS dependency: x=31877147476570729668 y=20910712318944286314 n=32416190297913330497 divisor=32416190071 paired=19"
+    },
+    "35707968940191002249114713": {
+      "c7bd8ad": [
+        143.907453,
+        143.213528,
+        150.687654,
+        144.1991,
+        142.324538
+      ],
+      "4b314e1": [
+        41.44901,
+        43.866203,
+        41.720126,
+        42.839811,
+        44.499587
+      ],
+      "median_ms": {
+        "c7bd8ad": 143.907453,
+        "4b314e1": 42.839811
+      },
+      "upgraded_dependency": "QS dependency: x=16440735581042997451671251 y=1412014110121069739775345 n=35707968940191002249114713 divisor=15485863 paired=43"
+    }
+  }
+}
